@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 咖啡行銷與客服自動化原型</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-image: url('https://files.oaiusercontent.com/file-K1S2Y7oXk6mNqJ6l5R5nN2?se=2025-01-01T00%3A00%3A00Z&sp=r&sv=2024-08-04&sr=b&rscc=max-age%3D31536000%2C%20immutable&rscd=attachment%3B%20filename%3D%25E6%2599%25AE%25E6%2599%25AE%25E7%25B2%2589%25E7%25B4%2585%25E6%25B3%25A1%25E6%25B3%25A1%25E9%25A2%25A8%25E6%25A0%25BC.jpg&sig=v2%2BkR%2Fh9C2Q1YgP0Y9x0G0P0O0M0K0I0H0F0D0B0A%3D');
+            background-size: cover;
+            background-attachment: fixed;
+            font-family: 'Inter', sans-serif;
+            color: #1a1a1a;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92); /* 高對比度處理 */
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+        }
+        .preview-phone {
+            background: #f8f9fa;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+<header class="mb-10 text-center bg-black/90 p-8 rounded-3xl border-2 border-pink-500 shadow-2xl mx-auto max-w-3xl">
+    <h1 class="text-4xl font-black text-pink-400 tracking-wider italic">AI 咖啡行銷自動化原型</h1>
+    <p class="text-pink-200 mt-3 font-medium text-lg tracking-wide">咖啡電商購物車喚醒系統</p>
+</header>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+    <div class="glass-card p-6">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-gray-900">☕️ 產品資訊庫</h2>
+        <select id="productSelect" class="w-full p-3 rounded-xl border-2 border-pink-300 bg-white focus:outline-none mb-4 text-gray-800 font-bold" onchange="updateProduct()">
+        </select>
+        <div id="productDetails" class="text-sm space-y-3 text-gray-700 leading-relaxed bg-white/50 p-4 rounded-xl"></div>
+    </div>
+
+    <div class="glass-card p-6">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-gray-900">⚙️ 顧客情境設定</h2>
+        <div class="space-y-4">
+            <input type="text" id="custName" placeholder="顧客暱稱" class="w-full p-3 rounded-xl border border-gray-300 bg-white">
+            <select id="timeSelect" class="w-full p-3 rounded-xl border border-gray-300 bg-white" onchange="generateContent()">
+                <option value="30min">30 分鐘 (溫柔喚醒)</option>
+                <option value="3hr">3 小時 (風味引導)</option>
+                <option value="24hr">24 小時 (限時優惠)</option>
+                <option value="48hr">48 小時 (最後關懷)</option>
+            </select>
+            <select id="channelSelect" class="w-full p-3 rounded-xl border border-gray-300 bg-white" onchange="generateContent()">
+                <option value="LINE">LINE (對話風)</option>
+                <option value="Email">Email (質感風)</option>
+                <option value="SMS">簡訊 (極簡風)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="glass-card p-6">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-gray-900">📱 預覽效果</h2>
+        <div id="previewBox" class="preview-phone p-4 h-[400px] overflow-y-auto bg-white">
+        </div>
+        <button onclick="copyContent()" class="w-full mt-4 bg-pink-600 text-white py-3 rounded-xl font-bold hover:bg-pink-700 transition-colors shadow-lg">複製文案</button>
+    </div>
+</div>
+
+<script>
+    const products = [
+        {name: "中深焙經典配方咖啡豆", feat: "低酸、堅果香、黑巧克力尾韻", price: "NT$450", offer: "滿 999 免運", faq: "酸不酸？適合新手嗎？"},
+        {name: "淺焙衣索比亞日曬咖啡豆", feat: "莓果香、花香、明亮果酸", price: "NT$580", offer: "第二件 95 折", faq: "研磨度怎麼選？"},
+        {name: "深焙義式拿鐵專用咖啡豆", feat: "濃郁可可、焦糖苦甜", price: "NT$420", offer: "滿 2 包折 80", faq: "加牛奶會不會被蓋過？"},
+        {name: "冰釀冷萃濾掛咖啡包", feat: "低苦感、清爽", price: "NT$360", offer: "夏季限定 88 折", faq: "一包可泡多少水？"},
+        {name: "掛耳綜合體驗組", feat: "一次體驗三種焙度", price: "NT$399", offer: "新客首購折 50", faq: "不知道選哪款？"},
+        {name: "無咖啡因哥倫比亞咖啡豆", feat: "低咖啡因、焦糖甜感", price: "NT$520", offer: "會員 95 折", faq: "孕婦可以喝嗎？"},
+        {name: "精品咖啡新手入門禮盒", feat: "含豆與濾掛、沖煮小卡", price: "NT$899", offer: "贈品牌提袋", faq: "新手要買磨豆機嗎？"},
+        {name: "辦公室大包量咖啡豆", feat: "穩定中焙、適合美式機", price: "NT$1,280", offer: "企業滿 3 包優惠", faq: "一公斤喝多久？"},
+        {name: "季節限定果香配方咖啡豆", feat: "柑橘、蜂蜜、茶感", price: "NT$620", offer: "限量批次", faq: "售完會補貨嗎？"},
+        {name: "單品手沖咖啡禮盒", feat: "三款單品豆與風味卡", price: "NT$1,180", offer: "節慶免運", faq: "可以寫祝福卡嗎？"}
+    ];
+
+    const select = document.getElementById('productSelect');
+    products.forEach((p, i) => select.innerHTML += `<option value="${i}">${p.name}</option>`);
+
+    function updateProduct() {
+        const p = products[select.value];
+        document.getElementById('productDetails').innerHTML = `
+            <p><strong>✨ 特色：</strong> ${p.feat}</p>
+            <p><strong>💰 價格：</strong> ${p.price}</p>
+            <p><strong>🎁 優惠：</strong> ${p.offer}</p>
+        `;
+        generateContent();
+    }
+
+    function generateContent() {
+        const p = products[select.value];
+        const time = document.getElementById('timeSelect').value;
+        const channel = document.getElementById('channelSelect').value;
+        const name = document.getElementById('custName').value || "親愛的";
+        
+        let content = "";
+        if (time === '30min') content = `嗨 ${name}～剛看妳把「${p.name}」留在購物車了☕️ 是在忙什麼可愛的事嗎？別擔心，那股堅果香氣還在等妳把它帶回家呢！✨`;
+        else if (time === '3hr') content = `經過三小時的沉澱，妳心中的咖啡畫面出現了嗎？💭 「${p.name}」擁有 ${p.feat}，特別適合現在的妳。還有疑問？${p.faq} 我們都幫妳想到了！`;
+        else if (time === '24hr') content = `心動不如馬上行動！🔥 妳購物車裡的咖啡豆還享有 ${p.offer}。這麼棒的風味，錯過真的會後悔喔！🛒`;
+        else content = `嗨 ${name}，或許我們緣分還沒到？🍂 如果對「${p.name}」還有任何考量，隨時回來找我們聊聊。咖啡豆會為妳留著！😊`;
+
+        let html = "";
+        if (channel === 'LINE') {
+            html = `<div class="bg-pink-100 p-3 rounded-2xl w-4/5 text-sm text-gray-800 shadow-sm">${content}</div><div class="mt-2 w-full p-3 bg-white border border-pink-200 rounded-lg text-center cursor-pointer hover:bg-pink-50 font-bold text-pink-600">🛒 回到購物車結帳</div>`;
+        } else if (channel === 'Email') {
+            html = `<div class="text-xs text-gray-500 border-b pb-2 mb-2">標題：關於您的購物車，有杯咖啡在等妳 ☕️</div><div class="pt-4 text-sm text-gray-700 leading-relaxed">${content}</div>`;
+        } else {
+            html = `<div class="bg-gray-800 text-white p-4 rounded-xl text-xs font-mono shadow-md">SMS 通知：${content}</div>`;
+        }
+        document.getElementById('previewBox').innerHTML = html;
+        window.lastContent = content;
+    }
+
+    function copyContent() {
+        navigator.clipboard.writeText(window.lastContent);
+        alert("文案已複製到剪貼簿！");
+    }
+
+    updateProduct();
+</script>
+</body>
+</html>
